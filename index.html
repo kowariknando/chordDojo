@@ -1,0 +1,2321 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#09090b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>AcordeDojo — Piano & Ear Trainer</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        zinc: {
+                            950: '#09090b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            font-family: 'Inter', sans-serif;
+            overscroll-behavior-y: none;
+        }
+
+        /* =========================================================
+           TECLADO PRINCIPAL (2 OCTAVAS: C3 a B4)
+           ========================================================= */
+        .piano-wrapper {
+            position: relative;
+            width: 100%;
+            height: 170px;
+            touch-action: manipulation;
+        }
+
+        @media (min-height: 700px) {
+            .piano-wrapper {
+                height: 190px;
+            }
+        }
+
+        @media (orientation: landscape) and (max-height: 500px) {
+            .piano-wrapper {
+                height: 130px;
+            }
+        }
+
+        .white-key {
+            position: relative;
+            flex: 1;
+            height: 100%;
+            background: linear-gradient(180deg, #f4f4f5 0%, #e4e4e7 90%, #d4d4d8 100%);
+            border: 1px solid #27272a;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 8px;
+            cursor: pointer;
+            transition: transform 0.06s ease, background 0.12s ease, box-shadow 0.12s ease;
+            z-index: 1;
+        }
+
+        .white-key:active {
+            transform: translateY(2px);
+        }
+
+        .white-key.selected {
+            background: linear-gradient(180deg, #8b5cf6 0%, #7c3aed 100%);
+            border-color: #6d28d9;
+            box-shadow: inset 0 -4px 10px rgba(0, 0, 0, 0.25), 0 0 15px rgba(139, 92, 246, 0.4);
+        }
+
+        .white-key.selected .key-label { color: #ffffff; }
+
+        .white-key.correct {
+            background: linear-gradient(180deg, #10b981 0%, #059669 100%) !important;
+            border-color: #047857 !important;
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.5) !important;
+        }
+
+        .white-key.correct .key-label { color: #ffffff !important; }
+
+        .white-key.wrong {
+            background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%) !important;
+            border-color: #b91c1c !important;
+        }
+
+        .white-key.wrong .key-label { color: #ffffff !important; }
+
+        .white-key.hint {
+            background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
+            border-color: #d97706;
+        }
+
+        .white-key.hint .key-label { color: #18181b; }
+
+        .black-key {
+            position: absolute;
+            top: 0;
+            width: 5.2%;
+            height: 60%;
+            background: linear-gradient(180deg, #27272a 0%, #18181b 75%, #09090b 100%);
+            border: 1px solid #000000;
+            border-top: none;
+            border-radius: 0 0 6px 6px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 6px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.6), inset 0 -2px 3px rgba(255, 255, 255, 0.08);
+            transition: transform 0.06s ease, background 0.12s ease, box-shadow 0.12s ease;
+            transform: translateX(-50%);
+        }
+
+        .black-key:active {
+            transform: translateX(-50%) translateY(2px);
+        }
+
+        .black-key.selected {
+            background: linear-gradient(180deg, #a78bfa 0%, #7c3aed 100%);
+            box-shadow: 0 0 14px rgba(139, 92, 246, 0.6);
+        }
+
+        .black-key.correct {
+            background: linear-gradient(180deg, #34d399 0%, #059669 100%) !important;
+            box-shadow: 0 0 16px rgba(16, 185, 129, 0.6) !important;
+        }
+
+        .black-key.wrong {
+            background: linear-gradient(180deg, #f87171 0%, #dc2626 100%) !important;
+        }
+
+        .black-key.hint {
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+        }
+
+        .key-label {
+            font-size: 9px;
+            font-weight: 700;
+            line-height: 1.1;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .white-key .key-label { color: #52525b; }
+        .black-key .key-label { color: #a1a1aa; font-size: 8px; }
+        .hide-labels .key-label { opacity: 0; }
+
+        /* =========================================================
+           MINI-PIANO VISUAL DE TEORÍA (CON CÓDIGO DE COLORES)
+           ========================================================= */
+        .mini-piano {
+            position: relative;
+            width: 100%;
+            height: 92px;
+            display: flex;
+            background: #18181b;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #27272a;
+        }
+
+        .mini-white {
+            position: relative;
+            flex: 1;
+            height: 100%;
+            background: #e4e4e7;
+            border-right: 1px solid #3f3f46;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 4px;
+            transition: background 0.15s ease, transform 0.1s ease;
+        }
+
+        .mini-white:last-child { border-right: none; }
+
+        .mini-black {
+            position: absolute;
+            top: 0;
+            width: 5.2%;
+            height: 58%;
+            background: #18181b;
+            border: 1px solid #09090b;
+            border-top: none;
+            border-radius: 0 0 4px 4px;
+            z-index: 10;
+            transform: translateX(-50%);
+            transition: background 0.15s ease, transform 0.1s ease;
+        }
+
+        /* Colores de roles armónicos en el mini-piano */
+        .role-root { background: #06b6d4 !important; box-shadow: inset 0 -3px 8px rgba(0,0,0,0.25), 0 0 12px rgba(6,182,212,0.5); }
+        .role-third { background: #10b981 !important; box-shadow: inset 0 -3px 8px rgba(0,0,0,0.25), 0 0 12px rgba(16,185,129,0.5); }
+        .role-fifth { background: #f97316 !important; box-shadow: inset 0 -3px 8px rgba(0,0,0,0.25), 0 0 12px rgba(249,115,22,0.5); }
+        .role-seventh { background: #a855f7 !important; box-shadow: inset 0 -3px 8px rgba(0,0,0,0.25), 0 0 12px rgba(168,85,247,0.5); }
+        .role-pulse { filter: brightness(1.35); transform: scaleY(0.97); }
+        .mini-black.role-pulse { transform: translateX(-50%) scaleY(0.95); }
+
+        .mini-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.9);
+            margin-bottom: 2px;
+        }
+
+        /* Animaciones */
+        @keyframes popIn {
+            0% { transform: scale(0.95); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop { animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-5px); }
+            40% { transform: translateX(5px); }
+            60% { transform: translateX(-3px); }
+            80% { transform: translateX(3px); }
+        }
+        .animate-shake { animation: shake 0.3s ease-in-out; }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 antialiased selection:bg-violet-500/30">
+
+    <!-- BARRA SUPERIOR (HUD) -->
+    <header class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80 px-4 py-2.5 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 via-cyan-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-violet-500/20">
+                <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-sm font-extrabold tracking-tight text-white leading-none">AcordeDojo</h1>
+                <p class="text-[10px] text-zinc-400 font-medium mt-0.5">Piano & Ear Trainer</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1 bg-zinc-900 border border-zinc-800 px-2.5 py-1 rounded-full" title="Racha diaria">
+                <span class="text-amber-400 text-xs">🔥</span>
+                <span id="hud-streak" class="text-xs font-bold text-amber-400">1</span>
+            </div>
+            <div class="flex items-center gap-1 bg-zinc-900 border border-zinc-800 px-2.5 py-1 rounded-full" title="Experiencia total">
+                <span class="text-emerald-400 text-xs">⚡</span>
+                <span id="hud-xp" class="text-xs font-bold text-emerald-400">0 XP</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main id="main-content" class="flex-1 flex flex-col max-w-2xl w-full mx-auto pb-20">
+        
+        <!-- =========================================================
+             VISTA 1: CAMINO GUIADO (5 NIVELES EXIGENTES)
+             ========================================================= -->
+        <section id="view-path" class="p-4 space-y-4 flex-1">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-extrabold text-white">Camino Guiado</h2>
+                    <p class="text-xs text-zinc-400">4 prácticas (≥85%) + Examen Jefe para subir</p>
+                </div>
+                <span id="path-progress-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30">
+                    Nivel 1 / 5
+                </span>
+            </div>
+
+            <div id="levels-container" class="space-y-3">
+                <!-- Generado por JS -->
+            </div>
+        </section>
+
+        <!-- =========================================================
+             VISTA 2: ENTRENAMIENTO AUDITIVO (OÍDO)
+             ========================================================= -->
+        <section id="view-ear" class="hidden p-4 space-y-4 flex-1">
+            <div>
+                <h2 class="text-lg font-extrabold text-white">Entrenamiento Auditivo</h2>
+                <p class="text-xs text-zinc-400">Reconoce notas, cualidades de acordes e intervalos</p>
+            </div>
+
+            <div class="space-y-3">
+                <!-- Submodo 1: Identificar Nota -->
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-xl">🎯</div>
+                        <div class="flex-1">
+                            <h3 class="text-sm font-bold text-white">Identificar Nota</h3>
+                            <p class="text-xs text-zinc-400">Escucha una nota (con referencia Do4 opcional) y tócala en el piano.</p>
+                        </div>
+                    </div>
+                    <button onclick="openTheoryBeforeMode('ear_note')" class="w-full py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 font-bold text-xs transition active:scale-[0.98]">
+                        Entrenar Notas (10 retos)
+                    </button>
+                </div>
+
+                <!-- Submodo 2: Cualidad del Acorde -->
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-xl">🎧</div>
+                        <div class="flex-1">
+                            <h3 class="text-sm font-bold text-white">Cualidad del Acorde</h3>
+                            <p class="text-xs text-zinc-400">Distingue Mayor, Menor, Disminuido, Aumentado y Séptimas al oído.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="ear-chord-diff" class="flex-1 bg-zinc-950 border border-zinc-800 text-xs font-semibold text-zinc-200 rounded-xl px-3 py-2 focus:outline-none focus:border-violet-500">
+                            <option value="basic">Tríadas (Maj / m / dim / aug)</option>
+                            <option value="all">Completo (+ maj7 / m7 / 7)</option>
+                        </select>
+                        <button onclick="openTheoryBeforeMode('ear_chord')" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs transition active:scale-[0.98]">
+                            Jugar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Submodo 3: Intervalos al Oído -->
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-xl">📏</div>
+                        <div class="flex-1">
+                            <h3 class="text-sm font-bold text-white">Intervalos al Oído</h3>
+                            <p class="text-xs text-zinc-400">Identifica distancias: 3ªm, 3ªM, 4ªJ, 5ªJ, 6ªM, 7ªm, 7ªM y 8ª.</p>
+                        </div>
+                    </div>
+                    <button onclick="openTheoryBeforeMode('ear_interval')" class="w-full py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-bold text-xs transition active:scale-[0.98]">
+                        Entrenar Intervalos (10 retos)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             VISTA 3: BIBLIOTECA DE TEORÍA (DESBLOQUEABLE)
+             ========================================================= -->
+        <section id="view-theory" class="hidden p-4 space-y-4 flex-1">
+            <div>
+                <h2 class="text-lg font-extrabold text-white">Biblioteca de Teoría</h2>
+                <p class="text-xs text-zinc-400">Consulta las guías visuales interactivas que has desbloqueado</p>
+            </div>
+            <div id="theory-library-list" class="space-y-3">
+                <!-- Generado por JS -->
+            </div>
+        </section>
+
+        <!-- =========================================================
+             VISTA 4: RETOS (CONTRARRELOJ + REPASO INTELIGENTE)
+             ========================================================= -->
+        <section id="view-challenges" class="hidden p-4 space-y-4 flex-1">
+            <div>
+                <h2 class="text-lg font-extrabold text-white">Retos y Repaso</h2>
+                <p class="text-xs text-zinc-400">Velocidad pura y repetición espaciada de fallos</p>
+            </div>
+
+            <!-- Contrarreloj -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xl">⏱️</div>
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Contrarreloj 60s</h3>
+                            <p class="text-xs text-zinc-400">Combo x5 • Fallar resta -2s</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[10px] uppercase text-zinc-500 font-bold">Récord</p>
+                        <p id="ta-best-score" class="text-lg font-extrabold text-amber-400">0</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="ta-difficulty" class="flex-1 bg-zinc-950 border border-zinc-800 text-xs font-semibold text-white rounded-xl px-3 py-2.5 focus:outline-none focus:border-amber-500">
+                        <option value="triads">Tríadas (Maj / m / dim)</option>
+                        <option value="sevenths">Tríadas + Séptimas</option>
+                        <option value="all">Todo (+ Inversiones)</option>
+                    </select>
+                    <button onclick="openTheoryBeforeMode('timeattack')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-zinc-950 font-extrabold text-xs shadow-lg shadow-amber-500/20 active:scale-95 transition">
+                        ¡Jugar!
+                    </button>
+                </div>
+            </div>
+
+            <!-- Repaso Inteligente -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-xl">🧠</div>
+                    <div>
+                        <h3 class="text-sm font-bold text-white">Repaso de Fallos (SRS)</h3>
+                        <p class="text-xs text-zinc-400">Refuerza los acordes donde más tropiezas</p>
+                    </div>
+                </div>
+                <p id="review-summary-text" class="text-xs text-zinc-300 bg-zinc-950/70 p-3 rounded-xl border border-zinc-800/80 leading-relaxed"></p>
+                <button onclick="openTheoryBeforeMode('review')" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs transition active:scale-[0.98]">
+                    Repasar 10 acordes prioritarios
+                </button>
+                <div id="review-priority-list" class="space-y-1.5 pt-1"></div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             VISTA 5: MAPA DE DOMINIO Y ESTADÍSTICAS
+             ========================================================= -->
+        <section id="view-mastery" class="hidden p-4 space-y-4 flex-1">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-extrabold text-white">Mapa de Dominio</h2>
+                <button onclick="openResetModal()" class="text-[11px] font-semibold text-zinc-500 hover:text-red-400 transition">Reiniciar</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-3 text-center">
+                    <p class="text-[10px] text-zinc-400 font-medium">Aciertos</p>
+                    <p id="stat-total-correct" class="text-xl font-extrabold text-emerald-400 mt-0.5">0</p>
+                </div>
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-3 text-center">
+                    <p class="text-[10px] text-zinc-400 font-medium">Precisión</p>
+                    <p id="stat-accuracy" class="text-xl font-extrabold text-violet-400 mt-0.5">0%</p>
+                </div>
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-3 text-center">
+                    <p class="text-[10px] text-zinc-400 font-medium">Dominados</p>
+                    <p id="stat-mastered" class="text-xl font-extrabold text-amber-400 mt-0.5">0</p>
+                </div>
+            </div>
+
+            <!-- Leyenda -->
+            <div class="flex items-center justify-between text-[10px] text-zinc-400 px-1 flex-wrap gap-2">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-zinc-800 inline-block"></span> Sin ver</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-red-500/80 inline-block"></span> Débil</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400/80 inline-block"></span> En progreso</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> Dominado</span>
+            </div>
+
+            <!-- Matriz de 12 tonalidades x 5 tipos principales -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-3 overflow-x-auto">
+                <div id="mastery-matrix" class="min-w-[290px] space-y-1.5">
+                    <!-- Generado por JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             VISTA DE PRÁCTICA ACTIVA (PIANO + OÍDO + JEFE)
+             ========================================================= -->
+        <section id="view-practice" class="hidden flex-1 flex flex-col justify-between p-3 sm:p-4 space-y-3">
+            
+            <!-- Barra superior de sesión -->
+            <div class="flex items-center gap-2.5">
+                <button onclick="exitPractice()" class="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white transition" title="Salir">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+                
+                <div class="flex-1">
+                    <!-- Barra normal / Jefe -->
+                    <div id="practice-progress-bar-wrap" class="w-full h-2.5 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
+                        <div id="practice-progress-bar" class="h-full bg-gradient-to-r from-violet-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <!-- HUD Contrarreloj -->
+                    <div id="practice-timer-wrap" class="hidden flex items-center justify-between text-xs font-bold">
+                        <span class="text-amber-400">⏱️ <span id="ta-timer">60</span>s</span>
+                        <span class="text-emerald-400">Pts: <span id="ta-score">0</span></span>
+                        <span class="text-violet-400">Combo x<span id="ta-combo">1</span></span>
+                    </div>
+                </div>
+
+                <!-- Vidas y reloj del Examen Jefe -->
+                <div id="boss-hud" class="hidden flex items-center gap-2 bg-red-950/50 border border-red-500/40 px-2.5 py-1 rounded-xl">
+                    <span id="boss-lives" class="text-xs">❤️❤️</span>
+                    <span id="boss-q-timer" class="text-xs font-extrabold text-amber-400 min-w-[24px] text-right">12s</span>
+                </div>
+
+                <span id="practice-counter" class="text-xs font-bold text-zinc-400 min-w-[38px] text-right">1/12</span>
+            </div>
+
+            <!-- Tarjeta del Reto Actual -->
+            <div id="challenge-card" class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 text-center space-y-2 relative overflow-hidden">
+                <div id="progression-pills" class="hidden flex items-center justify-center gap-1.5 mb-1 flex-wrap"></div>
+                <p id="challenge-subtitle" class="text-[11px] font-bold uppercase tracking-wider text-violet-400">Toca el acorde</p>
+                
+                <div id="challenge-main-text" class="flex items-baseline justify-center gap-2">
+                    <h2 id="challenge-symbol" class="text-4xl font-black tracking-tight text-white">Cmaj7</h2>
+                </div>
+                <p id="challenge-spanish" class="text-sm font-medium text-zinc-300">Do Mayor 7</p>
+
+                <!-- Botones de audio específicos para modos de Oído -->
+                <div id="ear-audio-controls" class="hidden flex items-center justify-center gap-2 pt-1 flex-wrap">
+                    <button id="btn-ear-repeat" onclick="playCurrentEarPrompt('block')" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold shadow transition active:scale-95">
+                        🔊 Repetir sonido
+                    </button>
+                    <button id="btn-ear-secondary" onclick="playCurrentEarPrompt('secondary')" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold border border-zinc-700 transition active:scale-95">
+                        🎹 Referencia Do4
+                    </button>
+                </div>
+
+                <!-- Feedback -->
+                <div id="feedback-box" class="min-h-[22px] pt-0.5 flex items-center justify-center">
+                    <span id="feedback-text" class="text-xs font-medium text-zinc-400">Selecciona las notas en el teclado</span>
+                </div>
+            </div>
+
+            <!-- ZONA DE RESPUESTA A: OPCIONES MÚLTIPLES (PARA CUALIDAD DE ACORDE E INTERVALOS) -->
+            <div id="ear-options-area" class="hidden grid grid-cols-2 gap-2.5 py-2">
+                <!-- Generado dinámicamente -->
+            </div>
+
+            <!-- ZONA DE RESPUESTA B: TECLADO DE PIANO (PARA ACORDES Y NOTA AL OÍDO) -->
+            <div id="piano-interaction-area" class="space-y-2.5">
+                <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="clearSelection()" class="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-semibold text-zinc-300 hover:bg-zinc-800 active:scale-95 transition">
+                            Limpiar
+                        </button>
+                        <button id="btn-hint" onclick="showHint()" class="px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs font-semibold text-amber-400 hover:bg-amber-500/20 active:scale-95 transition">
+                            💡 Pista
+                        </button>
+                        <button id="btn-hear-target" onclick="playTargetChord()" class="px-3 py-1.5 rounded-xl bg-violet-500/10 border border-violet-500/30 text-xs font-semibold text-violet-300 hover:bg-violet-500/20 active:scale-95 transition">
+                            🔊 Oír
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2.5">
+                        <label class="flex items-center gap-1.5 cursor-pointer text-[11px] text-zinc-400">
+                            <input type="checkbox" id="toggle-labels" onchange="toggleKeyLabels()" class="accent-violet-500 rounded">
+                            <span>Notas</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 cursor-pointer text-[11px] text-zinc-400">
+                            <input type="checkbox" id="toggle-autocheck" checked onchange="saveSettings()" class="accent-emerald-500 rounded">
+                            <span>Auto</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="bg-zinc-900 p-1.5 rounded-2xl border border-zinc-800 shadow-2xl">
+                    <div id="piano-container" class="piano-wrapper hide-labels flex relative select-none">
+                        <!-- Generado por JS -->
+                    </div>
+                </div>
+
+                <button id="btn-check" onclick="checkAnswer()" class="w-full py-3.5 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-sm shadow-lg shadow-violet-600/20 active:scale-[0.98] transition">
+                    Comprobar
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- NAVEGACIÓN INFERIOR (5 PESTAÑAS) -->
+    <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 z-30 bg-zinc-950/95 backdrop-blur-md border-t border-zinc-800/80 px-1.5 py-1.5">
+        <div class="max-w-2xl mx-auto grid grid-cols-5 gap-1">
+            <button onclick="switchTab('path')" data-tab="path" class="nav-btn flex flex-col items-center py-1 rounded-xl text-violet-400 transition">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                </svg>
+                <span class="text-[10px] font-semibold mt-0.5">Camino</span>
+            </button>
+            <button onclick="switchTab('ear')" data-tab="ear" class="nav-btn flex flex-col items-center py-1 rounded-xl text-zinc-500 hover:text-zinc-300 transition">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+                <span class="text-[10px] font-semibold mt-0.5">Oído</span>
+            </button>
+            <button onclick="switchTab('theory')" data-tab="theory" class="nav-btn flex flex-col items-center py-1 rounded-xl text-zinc-500 hover:text-zinc-300 transition">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+                <span class="text-[10px] font-semibold mt-0.5">Teoría</span>
+            </button>
+            <button onclick="switchTab('challenges')" data-tab="challenges" class="nav-btn flex flex-col items-center py-1 rounded-xl text-zinc-500 hover:text-zinc-300 transition">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                <span class="text-[10px] font-semibold mt-0.5">Retos</span>
+            </button>
+            <button onclick="switchTab('mastery')" data-tab="mastery" class="nav-btn flex flex-col items-center py-1 rounded-xl text-zinc-500 hover:text-zinc-300 transition">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+                <span class="text-[10px] font-semibold mt-0.5">Dominio</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- =========================================================
+         MODAL DE MICRO-TEORÍA INTERACTIVA (DIAPOSITIVAS + MINI-PIANO)
+         ========================================================= -->
+    <div id="theory-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-md w-full p-4 sm:p-5 space-y-3.5 animate-pop shadow-2xl max-h-[92vh] overflow-y-auto no-scrollbar">
+            
+            <!-- Cabecera Modal -->
+            <div class="flex items-center justify-between">
+                <span id="theory-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30">
+                    Micro-Teoría
+                </span>
+                <div class="flex items-center gap-2">
+                    <span id="theory-slide-indicator" class="text-[11px] font-bold text-zinc-400">1 / 3</span>
+                    <button onclick="closeTheoryModal()" class="text-zinc-500 hover:text-white p-1">✕</button>
+                </div>
+            </div>
+
+            <!-- Título y Explicación de la diapositiva -->
+            <div class="space-y-1.5">
+                <h3 id="theory-title" class="text-lg font-extrabold text-white leading-tight">Título</h3>
+                <p id="theory-desc" class="text-xs text-zinc-300 leading-relaxed"></p>
+            </div>
+
+            <!-- Mini-Piano Visual Animado -->
+            <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span id="theory-semitones" class="text-[11px] font-mono font-bold text-emerald-400">+4 st • +3 st</span>
+                    <button onclick="animateMiniPiano()" class="px-2.5 py-1 rounded-lg bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-300 text-[11px] font-bold transition active:scale-95">
+                        🔊 Escuchar y animar
+                    </button>
+                </div>
+
+                <div id="mini-piano-container" class="mini-piano">
+                    <!-- Generado por JS -->
+                </div>
+
+                <!-- Leyenda de colores -->
+                <div class="flex items-center justify-center gap-3 text-[10px] font-semibold text-zinc-400 flex-wrap">
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-cyan-500"></span> Tónica</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> 3ª</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-orange-500"></span> 5ª</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-purple-500"></span> 7ª</span>
+                </div>
+            </div>
+
+            <!-- Tip / Enfoque Rotativo -->
+            <div class="bg-amber-500/10 border border-amber-500/25 rounded-xl p-2.5 flex items-start gap-2">
+                <span class="text-sm">💡</span>
+                <p id="theory-rotating-tip" class="text-[11px] text-amber-200/90 leading-snug"></p>
+            </div>
+
+            <!-- Navegación de diapositivas + Botón prominente ¡A practicar! -->
+            <div class="space-y-2 pt-1">
+                <div class="flex items-center justify-between gap-2">
+                    <button id="btn-prev-slide" onclick="changeTheorySlide(-1)" class="flex-1 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold transition disabled:opacity-30">
+                        ← Anterior
+                    </button>
+                    <button id="btn-next-slide" onclick="changeTheorySlide(1)" class="flex-1 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold transition disabled:opacity-30">
+                        Siguiente →
+                    </button>
+                </div>
+
+                <button id="btn-theory-start" class="w-full py-3 rounded-2xl bg-gradient-to-r from-violet-600 to-emerald-500 hover:opacity-95 text-white font-extrabold text-sm shadow-lg transition active:scale-[0.98]">
+                    ¡A practicar!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE RESUMEN DE SESIÓN -->
+    <div id="summary-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-sm w-full p-6 text-center space-y-4 animate-pop shadow-2xl">
+            <div id="summary-emoji" class="text-5xl">🎉</div>
+            <div class="space-y-1">
+                <h3 id="summary-title" class="text-xl font-extrabold text-white">¡Sesión Completada!</h3>
+                <p id="summary-subtitle" class="text-xs text-zinc-400 leading-relaxed"></p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+                <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3">
+                    <p class="text-[10px] text-zinc-500 uppercase font-bold">XP Ganada</p>
+                    <p id="summary-xp" class="text-xl font-extrabold text-emerald-400">+80 XP</p>
+                </div>
+                <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3">
+                    <p class="text-[10px] text-zinc-500 uppercase font-bold">Precisión</p>
+                    <p id="summary-acc" class="text-xl font-extrabold text-violet-400">100%</p>
+                </div>
+            </div>
+
+            <button onclick="closeSummaryModal()" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-sm transition">
+                Continuar
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN PARA REINICIAR -->
+    <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-xs w-full p-5 text-center space-y-4 animate-pop">
+            <h3 class="text-base font-bold text-white">¿Reiniciar todo el progreso?</h3>
+            <p class="text-xs text-zinc-400">Se borrarán tu XP, racha, niveles, exámenes superados e historial de acordes.</p>
+            <div class="flex gap-2">
+                <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 text-zinc-300 text-xs font-bold">Cancelar</button>
+                <button onclick="confirmResetProgress()" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold">Sí, reiniciar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. MOTOR DE AUDIO (WEB AUDIO API - PIANO CÁLIDO 100% OFFLINE)
+           ========================================================================= */
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function midiToFreq(midi) {
+            return 440 * Math.pow(2, (midi - 69) / 12);
+        }
+
+        function playNote(midi, duration = 0.85, volume = 0.25, delay = 0) {
+            try {
+                initAudio();
+                const now = audioCtx.currentTime + delay;
+                const freq = midiToFreq(midi);
+
+                const osc1 = audioCtx.createOscillator();
+                const osc2 = audioCtx.createOscillator();
+                const filter = audioCtx.createBiquadFilter();
+                const gainNode = audioCtx.createGain();
+
+                osc1.type = 'triangle';
+                osc1.frequency.setValueAtTime(freq, now);
+
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(freq * 2, now);
+
+                const osc2Gain = audioCtx.createGain();
+                osc2Gain.gain.setValueAtTime(0.15, now);
+
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(Math.min(freq * 4.5, 3200), now);
+                filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.2, 400), now + duration);
+
+                gainNode.gain.setValueAtTime(0.001, now);
+                gainNode.gain.linearRampToValueAtTime(volume, now + 0.015);
+                gainNode.gain.exponentialRampToValueAtTime(volume * 0.4, now + 0.25);
+                gainNode.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                osc1.connect(filter);
+                osc2.connect(osc2Gain);
+                osc2Gain.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + duration + 0.05);
+                osc2.stop(now + duration + 0.05);
+            } catch (e) {}
+        }
+
+        function playChord(midiNotes, strum = 0.035, duration = 1.2) {
+            const sorted = [...midiNotes].sort((a, b) => a - b);
+            const vol = Math.min(0.22, 0.65 / Math.max(sorted.length, 1));
+            sorted.forEach((note, idx) => {
+                playNote(note, duration, vol, idx * strum);
+            });
+        }
+
+        function playErrorSound() {
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.linearRampToValueAtTime(118, now + 0.18);
+                gain.gain.setValueAtTime(0.11, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.22);
+            } catch (e) {}
+        }
+
+        /* =========================================================================
+           2. TEORÍA MUSICAL, ACORDES, NIVELES Y DIAPOSITIVAS INTERACTIVAS
+           ========================================================================= */
+        const NOTE_NAMES_EN = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+        const NOTE_NAMES_ES = ['Do', 'Do#', 'Re', 'Mib', 'Mi', 'Fa', 'Fa#', 'Sol', 'Lab', 'La', 'Sib', 'Si'];
+        const ALL_12_ROOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+
+        const CHORD_TYPES = {
+            maj:  { suffix: '',     es: 'Mayor',          intervals: [0, 4, 7],     formula: 'Tónica + 4 st + 3 st' },
+            min:  { suffix: 'm',    es: 'Menor',          intervals: [0, 3, 7],     formula: 'Tónica + 3 st + 4 st' },
+            dim:  { suffix: 'dim',  es: 'Disminuido',     intervals: [0, 3, 6],     formula: 'Tónica + 3 st + 3 st' },
+            aug:  { suffix: 'aug',  es: 'Aumentado',      intervals: [0, 4, 8],     formula: 'Tónica + 4 st + 4 st' },
+            maj7: { suffix: 'maj7', es: 'Mayor 7',        intervals: [0, 4, 7, 11], formula: 'Tríada Mayor + 7ª mayor (+11 st)' },
+            min7: { suffix: 'm7',   es: 'Menor 7',        intervals: [0, 3, 7, 10], formula: 'Tríada Menor + 7ª menor (+10 st)' },
+            dom7: { suffix: '7',    es: 'Dominante 7',    intervals: [0, 4, 7, 10], formula: 'Tríada Mayor + 7ª menor (+10 st)' },
+            m7b5: { suffix: 'm7b5', es: 'Semidisminuido', intervals: [0, 3, 6, 10], formula: 'Tríada Disminuida + 7ª menor (+10 st)' }
+        };
+
+        const INTERVALS_DEF = [
+            { semitones: 3,  name: '3ª Menor',  example: 'Triste / melancólico (C ➔ Eb)' },
+            { semitones: 4,  name: '3ª Mayor',  example: 'Alegre / brillante (C ➔ E)' },
+            { semitones: 5,  name: '4ª Justa',  example: 'Marcha nupcial (C ➔ F)' },
+            { semitones: 7,  name: '5ª Justa',  example: 'Star Wars / estable (C ➔ G)' },
+            { semitones: 9,  name: '6ª Mayor',  example: 'Nostálgico / abierto (C ➔ A)' },
+            { semitones: 10, name: '7ª Menor',  example: 'Blues / tensión suave (C ➔ Bb)' },
+            { semitones: 11, name: '7ª Mayor',  example: 'Soñador / jazz (C ➔ B)' },
+            { semitones: 12, name: 'Octava',    example: 'Misma nota más aguda (C ➔ C)' }
+        ];
+
+        const LEVELS = [
+            {
+                id: 1,
+                title: 'Tríadas Mayores (12 Tonalidades)',
+                subtitle: 'Blancas y negras: C, F#, Bb, Eb, C#...',
+                icon: '☀️',
+                roots: ALL_12_ROOTS,
+                types: ['maj'],
+                mode: 'standard',
+                theoryKey: 'level1'
+            },
+            {
+                id: 2,
+                title: 'Tríadas Menores y Disminuidas',
+                subtitle: 'Contraste Mayor / Menor / Dim en las 12',
+                icon: '🌙',
+                roots: ALL_12_ROOTS,
+                types: ['maj', 'min', 'dim'],
+                mode: 'standard',
+                theoryKey: 'level2'
+            },
+            {
+                id: 3,
+                title: 'Inversiones Estrictas',
+                subtitle: 'Respeta exactamente la nota del bajo',
+                icon: '🔄',
+                roots: [0, 2, 4, 5, 7, 9, 10, 11],
+                types: ['maj', 'min'],
+                mode: 'inversions',
+                theoryKey: 'level3'
+            },
+            {
+                id: 4,
+                title: 'Acordes de Séptima',
+                subtitle: 'maj7, m7, 7 dominante y m7b5',
+                icon: '✨',
+                roots: [0, 2, 3, 4, 5, 7, 8, 9, 10],
+                types: ['maj7', 'min7', 'dom7', 'm7b5'],
+                mode: 'standard',
+                theoryKey: 'level4'
+            },
+            {
+                id: 5,
+                title: 'Progresiones Armónicas',
+                subtitle: 'Encadena II-V-I y I-V-vi-IV completos',
+                icon: '🎹',
+                mode: 'progressions',
+                theoryKey: 'level5'
+            }
+        ];
+
+        const PROGRESSIONS = [
+            { name: 'II-V-I en Do Mayor', chords: [{ root: 2, type: 'min7' }, { root: 7, type: 'dom7' }, { root: 0, type: 'maj7' }] },
+            { name: 'I-V-vi-IV en Do Mayor', chords: [{ root: 0, type: 'maj' }, { root: 7, type: 'maj' }, { root: 9, type: 'min' }, { root: 5, type: 'maj' }] },
+            { name: 'II-V-I en Sol Mayor', chords: [{ root: 9, type: 'min7' }, { root: 2, type: 'dom7' }, { root: 7, type: 'maj7' }] },
+            { name: 'I-V-vi-IV en Sol Mayor', chords: [{ root: 7, type: 'maj' }, { root: 2, type: 'maj' }, { root: 4, type: 'min' }, { root: 0, type: 'maj' }] },
+            { name: 'II-V-I en Fa Mayor', chords: [{ root: 7, type: 'min7' }, { root: 0, type: 'dom7' }, { root: 5, type: 'maj7' }] },
+            { name: 'I-V-vi-IV en Re Mayor', chords: [{ root: 2, type: 'maj' }, { root: 9, type: 'maj' }, { root: 11, type: 'min' }, { root: 7, type: 'maj' }] }
+        ];
+
+        /* =========================================================================
+           BIBLIOTECA DE MICRO-TEORÍA VISUAL (CON DIAPOSITIVAS Y TIPS ROTATIVOS)
+           ========================================================================= */
+        const THEORY_MODULES = {
+            level1: {
+                unlockLevel: 1,
+                badge: 'Nivel 1 • Tríadas Mayores',
+                libraryTitle: '1. Tríadas Mayores y Geometría',
+                libraryDesc: 'Cómo construir acordes mayores en teclas blancas y negras.',
+                tips: [
+                    'Truco visual: C, F y G mayores usan SOLO teclas blancas (forma plana).',
+                    'Truco visual: D, E y A mayores forman un "triángulo" con una tecla negra en el centro.',
+                    'Truco visual: Db, Eb y Ab mayores son el inverso: dos teclas negras a los lados y una blanca en el medio.',
+                    'F# Mayor usa 3 teclas negras seguidas (F#, A#, C#). ¡Imposible olvidarlo!'
+                ],
+                slides: [
+                    {
+                        title: '¿Por qué suena "Mayor"?',
+                        desc: 'Una tríada mayor combina una 3ª Mayor (4 semitonos) abajo y una 3ª Menor (3 semitonos) arriba. La distancia total de la tónica a la 5ª es de 7 semitonos (5ª justa).',
+                        semitones: 'Do Mayor: C ➔ (+4) E ➔ (+3) G',
+                        notes: [{ midi: 48, role: 'root' }, { midi: 52, role: 'third' }, { midi: 55, role: 'fifth' }]
+                    },
+                    {
+                        title: 'El triángulo: D, E y A Mayor',
+                        desc: 'En Re, Mi y La Mayor, la tercera nota (la del medio) sube a una tecla negra para mantener los 4 semitonos exactos desde la tónica.',
+                        semitones: 'Re Mayor: D ➔ (+4) F# ➔ (+3) A',
+                        notes: [{ midi: 50, role: 'root' }, { midi: 54, role: 'third' }, { midi: 57, role: 'fifth' }]
+                    },
+                    {
+                        title: 'Tonalidades con teclas negras',
+                        desc: 'En Eb Mayor (Mib), la tónica y la 5ª son negras (Eb y Bb), mientras que la 3ª cae en una tecla blanca (G). Observa la simetría.',
+                        semitones: 'Mib Mayor: Eb ➔ (+4) G ➔ (+3) Bb',
+                        notes: [{ midi: 51, role: 'root' }, { midi: 55, role: 'third' }, { midi: 58, role: 'fifth' }]
+                    }
+                ]
+            },
+            level2: {
+                unlockLevel: 2,
+                badge: 'Nivel 2 • Menores y Disminuidas',
+                libraryTitle: '2. Menores y Disminuidas',
+                libraryDesc: 'El poder de bajar la 3ª y la 5ª un semitono.',
+                tips: [
+                    'De Mayor a Menor: deja quietos los extremos (Tónica y 5ª) y baja SOLO la 3ª un semitono.',
+                    'De Menor a Disminuido: baja también la 5ª un semitono. Son dos saltos iguales de +3 y +3.',
+                    'Dm, Em y Am son los tres acordes menores que usan SOLO teclas blancas.'
+                ],
+                slides: [
+                    {
+                        title: 'La Tríada Menor (+3, +4)',
+                        desc: 'Al bajar la 3ª un semitono, invertimos los bloques: ahora tenemos 3 semitonos abajo y 4 arriba. Eso crea el carácter melancólico.',
+                        semitones: 'Do Menor: C ➔ (+3) Eb ➔ (+4) G',
+                        notes: [{ midi: 48, role: 'root' }, { midi: 51, role: 'third' }, { midi: 55, role: 'fifth' }]
+                    },
+                    {
+                        title: 'La Tríada Disminuida (+3, +3)',
+                        desc: 'Si además bajamos la 5ª un semitono (5ª disminuida o tritono), obtenemos máxima tensión. Muy usada como acorde de paso.',
+                        semitones: 'Do Disminuido: C ➔ (+3) Eb ➔ (+3) Gb',
+                        notes: [{ midi: 48, role: 'root' }, { midi: 51, role: 'third' }, { midi: 54, role: 'fifth' }]
+                    },
+                    {
+                        title: 'Comparativa en Mi (Em vs Edim)',
+                        desc: 'Em usa solo teclas blancas (E-G-B). Para hacerlo disminuido (Edim), simplemente baja el Si a Sib (Bb).',
+                        semitones: 'Mi Disminuido: E ➔ (+3) G ➔ (+3) Bb',
+                        notes: [{ midi: 52, role: 'root' }, { midi: 55, role: 'third' }, { midi: 58, role: 'fifth' }]
+                    }
+                ]
+            },
+            level3: {
+                unlockLevel: 3,
+                badge: 'Nivel 3 • Inversiones Estrictas',
+                libraryTitle: '3. Inversiones (1ª y 2ª)',
+                libraryDesc: 'Cómo moverte por el teclado sin dar saltos bruscos.',
+                tips: [
+                    'En el cifrado C/E, la letra tras la barra (E) te indica OBLIGATORIAMENTE la nota más grave.',
+                    'En 1ª inversión la distancia más grande (4ª) queda arriba. En 2ª inversión la 4ª queda abajo.',
+                    'Piensa en invertir como "coger la nota de abajo y pasarla una octava arriba".'
+                ],
+                slides: [
+                    {
+                        title: 'Estado Fundamental vs Inversiones',
+                        desc: 'Un acorde sigue siendo el mismo aunque cambies el orden de sus notas. Lo que define la inversión es cuál es la nota más GRAVE (el bajo).',
+                        semitones: 'C Fundamental: C (bajo) - E - G',
+                        notes: [{ midi: 48, role: 'root' }, { midi: 52, role: 'third' }, { midi: 55, role: 'fifth' }]
+                    },
+                    {
+                        title: '1ª Inversión (3ª en el bajo)',
+                        desc: 'Pasamos la tónica (C) arriba. Ahora la nota más grave es la 3ª (E). Se escribe C/E ("Do con bajo en Mi").',
+                        semitones: 'C/E (1ª Inv): E (bajo) - G - C',
+                        notes: [{ midi: 52, role: 'third' }, { midi: 55, role: 'fifth' }, { midi: 60, role: 'root' }]
+                    },
+                    {
+                        title: '2ª Inversión (5ª en el bajo)',
+                        desc: 'Pasamos también la 3ª arriba. Ahora la 5ª (G) es el bajo. Se escribe C/G. Fíjate cómo la tónica queda en medio.',
+                        semitones: 'C/G (2ª Inv): G (bajo) - C - E',
+                        notes: [{ midi: 55, role: 'fifth' }, { midi: 60, role: 'root' }, { midi: 64, role: 'third' }]
+                    }
+                ]
+            },
+            level4: {
+                unlockLevel: 4,
+                badge: 'Nivel 4 • Acordes de Séptima',
+                libraryTitle: '4. Séptimas (maj7, m7, 7, m7b5)',
+                libraryDesc: 'Añade riqueza armónica de jazz, soul y pop moderno.',
+                tips: [
+                    'Atajo mental: la 7ª mayor está 1 semitono debajo de la octava; la 7ª menor está 2 semitonos debajo.',
+                    'El acorde Dominante (7) combina tríada MAYOR + 7ª MENOR. Ese choque crea el deseo de resolver.',
+                    'El m7b5 (semidisminuido) es una tríada disminuida + 7ª menor. Es el acorde "ii" en tonalidad menor.'
+                ],
+                slides: [
+                    {
+                        title: 'Mayor 7 (maj7) — Soñador',
+                        desc: 'Tríada mayor + 7ª mayor (1 semitono debajo de la tónica). Suena cálido, elegante y relajado.',
+                        semitones: 'Cmaj7: C - E - G - B (+4, +3, +4)',
+                        notes: [{ midi: 48, role: 'root' }, { midi: 52, role: 'third' }, { midi: 55, role: 'fifth' }, { midi: 59, role: 'seventh' }]
+                    },
+                    {
+                        title: 'Dominante 7 (7) — Tensión',
+                        desc: 'Tríada mayor + 7ª menor (2 semitonos debajo de la tónica). Contiene un tritono interno entre la 3ª y la 7ª que pide resolver.',
+                        semitones: 'C7: C - E - G - Bb (+4, +3, +3)',
+                        notes: [{ midi: 48, role: 'root' }, { midi: 52, role: 'third' }, { midi: 55, role: 'fifth' }, { midi: 58, role: 'seventh' }]
+                    },
+                    {
+                        title: 'Menor 7 (m7) y Semidisminuido (m7b5)',
+                        desc: 'm7 añade una 7ª menor a una tríada menor. Si además bajas la 5ª un semitono, tienes el misterioso m7b5.',
+                        semitones: 'Cm7b5: C - Eb - Gb - Bb (+3, +3, +4)',
+                        notes: [{ midi: 48, role: 'root' }, { midi: 51, role: 'third' }, { midi: 54, role: 'fifth' }, { midi: 58, role: 'seventh' }]
+                    }
+                ]
+            },
+            level5: {
+                unlockLevel: 5,
+                badge: 'Nivel 5 • Progresiones Armónicas',
+                libraryTitle: '5. Progresiones (II-V-I y Pop)',
+                libraryDesc: 'Cómo se conectan los acordes en canciones reales.',
+                tips: [
+                    'En el II-V-I (Dm7 ➔ G7 ➔ Cmaj7), las notas se mueven muy poco entre un acorde y el siguiente.',
+                    'La progresión I-V-vi-IV (C - G - Am - F) está presente en cientos de éxitos pop y rock.',
+                    'Intenta anticipar el siguiente acorde de la secuencia antes de terminar el actual.'
+                ],
+                slides: [
+                    {
+                        title: 'La Cadencia II - V - I',
+                        desc: 'Es la columna vertebral del jazz y el pop sofisticado: tensión suave (ii7) ➔ tensión fuerte (V7) ➔ reposo (Imaj7).',
+                        semitones: 'En Do: Dm7 ➔ G7 ➔ Cmaj7',
+                        notes: [{ midi: 50, role: 'root' }, { midi: 53, role: 'third' }, { midi: 57, role: 'fifth' }, { midi: 60, role: 'seventh' }]
+                    },
+                    {
+                        title: 'El Dominante V7 resuelve al I',
+                        desc: 'El acorde G7 (G-B-D-F) tiene el B queriendo subir a C y el F queriendo bajar a E. Por eso suena tan satisfactorio.',
+                        semitones: 'G7: G - B - D - F',
+                        notes: [{ midi: 55, role: 'root' }, { midi: 59, role: 'third' }, { midi: 62, role: 'fifth' }, { midi: 65, role: 'seventh' }]
+                    },
+                    {
+                        title: 'La Progresión Pop: I - V - vi - IV',
+                        desc: 'Combina 3 acordes mayores (I, V, IV) con el relativo menor (vi). En Do Mayor es C ➔ G ➔ Am ➔ F.',
+                        semitones: 'Relativo menor (vi): A - C - E',
+                        notes: [{ midi: 57, role: 'root' }, { midi: 60, role: 'third' }, { midi: 64, role: 'fifth' }]
+                    }
+                ]
+            },
+            ear_general: {
+                unlockLevel: 1,
+                badge: 'Entrenamiento Auditivo',
+                libraryTitle: 'Guía de Oído Relativo',
+                libraryDesc: 'Cómo reconocer notas, cualidades e intervalos escuchando.',
+                tips: [
+                    'Usa la nota de referencia (Do4) para calcular mentalmente la distancia hacia arriba o hacia abajo.',
+                    'Mayor suena brillante y estable; Menor suena nostálgico; Disminuido suena tenso; Aumentado suena flotante/misterioso.',
+                    'Asocia cada intervalo a una melodía conocida: 5ª Justa = Star Wars, 4ª Justa = Marcha Nupcial.'
+                ],
+                slides: [
+                    {
+                        title: 'Oído Relativo vs Absoluto',
+                        desc: 'No necesitas oído absoluto. El oído relativo se entrena escuchando una referencia (Do4) y midiendo la distancia hasta la nota objetivo.',
+                        semitones: 'Referencia Do4 (C4) ➔ 5ª Justa (G4)',
+                        notes: [{ midi: 60, role: 'root' }, { midi: 67, role: 'fifth' }]
+                    },
+                    {
+                        title: 'Color emocional de los acordes',
+                        desc: 'Escucha el acorde primero en bloque (para sentir su "color" global) y luego en arpegio si necesitas comprobar si la 3ª o la 7ª es mayor o menor.',
+                        semitones: 'Aumentado (+4, +4): C - E - G#',
+                        notes: [{ midi: 48, role: 'root' }, { midi: 52, role: 'third' }, { midi: 56, role: 'fifth' }]
+                    },
+                    {
+                        title: 'Intervalos: Melódico y Armónico',
+                        desc: 'Un intervalo suena primero nota por nota (melódico) y luego juntas (armónico). Fíjate en la consonancia (5ª, 8ª) frente a la tensión (7ª).',
+                        semitones: '7ª Mayor (C ➔ B): 11 semitonos',
+                        notes: [{ midi: 48, role: 'root' }, { midi: 59, role: 'seventh' }]
+                    }
+                ]
+            }
+        };
+
+        function buildChordObject(rootPc, typeKey, inversion = 0, extra = {}) {
+            const def = CHORD_TYPES[typeKey];
+            const pitchClasses = def.intervals.map(i => (rootPc + i) % 12);
+            let baseMidi = 48 + rootPc;
+            let exampleMidi = def.intervals.map(i => baseMidi + i);
+
+            let invLabelEn = '';
+            let invLabelEs = '';
+            let requiredBassPc = null;
+
+            if (inversion === 1) {
+                requiredBassPc = pitchClasses[1];
+                invLabelEn = `/${NOTE_NAMES_EN[requiredBassPc]}`;
+                invLabelEs = ' (1ª inversión)';
+                exampleMidi = [exampleMidi[1], exampleMidi[2], exampleMidi[0] + 12];
+            } else if (inversion === 2) {
+                requiredBassPc = pitchClasses[2];
+                invLabelEn = `/${NOTE_NAMES_EN[requiredBassPc]}`;
+                invLabelEs = ' (2ª inversión)';
+                exampleMidi = [exampleMidi[2], exampleMidi[0] + 12, exampleMidi[1] + 12];
+            }
+
+            while (Math.max(...exampleMidi) > 71) {
+                exampleMidi = exampleMidi.map(n => n - 12);
+            }
+
+            const id = `${NOTE_NAMES_EN[rootPc]}${def.suffix}${invLabelEn}`;
+            return {
+                id,
+                rootPc,
+                typeKey,
+                inversion,
+                requiredBassPc,
+                symbol: id,
+                spanish: `${NOTE_NAMES_ES[rootPc]} ${def.es}${invLabelEs}`,
+                pitchClasses,
+                exampleMidi,
+                formula: def.formula,
+                ...extra
+            };
+        }
+
+        /* =========================================================================
+           3. ESTADO GLOBAL Y PERSISTENCIA (LOCALSTORAGE)
+           ========================================================================= */
+        const STORAGE_KEY = 'acordedojo_pro_v2';
+
+        let appState = {
+            xp: 0,
+            streak: 1,
+            lastActiveDate: new Date().toDateString(),
+            unlockedLevel: 1,
+            // Progreso por nivel: { 1: { sessionsPassed: 0, bossPassed: false }, ... }
+            levelProgress: {
+                1: { sessionsPassed: 0, bossPassed: false },
+                2: { sessionsPassed: 0, bossPassed: false },
+                3: { sessionsPassed: 0, bossPassed: false },
+                4: { sessionsPassed: 0, bossPassed: false },
+                5: { sessionsPassed: 0, bossPassed: false }
+            },
+            bestTimeAttack: 0,
+            totalCorrect: 0,
+            totalAttempts: 0,
+            showLabels: false, // DESACTIVADO POR DEFECTO
+            autoCheck: true,
+            chordStats: {}
+        };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState = {
+                        ...appState,
+                        ...parsed,
+                        levelProgress: { ...appState.levelProgress, ...(parsed.levelProgress || {}) }
+                    };
+                }
+                updateStreak();
+            } catch (e) {}
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {}
+            updateHUD();
+        }
+
+        function updateStreak() {
+            const today = new Date().toDateString();
+            if (appState.lastActiveDate !== today) {
+                const diffDays = Math.round((new Date(today) - new Date(appState.lastActiveDate)) / (1000 * 60 * 60 * 24));
+                appState.streak = diffDays === 1 ? appState.streak + 1 : 1;
+                appState.lastActiveDate = today;
+                saveState();
+            }
+        }
+
+        function recordChordResult(chord, isCorrect) {
+            appState.totalAttempts += 1;
+            if (isCorrect) appState.totalCorrect += 1;
+
+            if (!chord || !chord.id) {
+                saveState();
+                return;
+            }
+
+            if (!appState.chordStats[chord.id]) {
+                appState.chordStats[chord.id] = {
+                    attempts: 0, correct: 0, wrong: 0, weight: 1,
+                    symbol: chord.symbol, spanish: chord.spanish,
+                    rootPc: chord.rootPc, typeKey: chord.typeKey, inversion: chord.inversion || 0
+                };
+            }
+            const stat = appState.chordStats[chord.id];
+            stat.attempts += 1;
+            if (isCorrect) {
+                stat.correct += 1;
+                stat.weight = Math.max(0.5, stat.weight * 0.72);
+            } else {
+                stat.wrong += 1;
+                stat.weight = Math.min(12, stat.weight + 3);
+            }
+            saveState();
+        }
+
+        /* =========================================================================
+           4. TECLADO PRINCIPAL (2 OCTAVAS) Y MINI-PIANO DE TEORÍA
+           ========================================================================= */
+        const WHITE_PCS = [0, 2, 4, 5, 7, 9, 11];
+        let selectedMidis = new Set();
+        let isInputLocked = false;
+
+        function buildPiano() {
+            const container = document.getElementById('piano-container');
+            container.innerHTML = '';
+
+            for (let midi = 48; midi <= 71; midi++) {
+                const pc = midi % 12;
+                if (WHITE_PCS.includes(pc)) {
+                    const key = document.createElement('div');
+                    key.className = 'white-key';
+                    key.dataset.midi = midi;
+                    key.innerHTML = `<span class="key-label">${NOTE_NAMES_ES[pc]}<br><span class="opacity-60 font-normal">${NOTE_NAMES_EN[pc]}</span></span>`;
+                    key.addEventListener('pointerdown', (e) => {
+                        e.preventDefault();
+                        handleKeyPress(midi);
+                    });
+                    container.appendChild(key);
+                }
+            }
+
+            const whiteWidthPct = 100 / 14;
+            let whiteIndex = 0;
+            for (let midi = 48; midi <= 71; midi++) {
+                const pc = midi % 12;
+                if (WHITE_PCS.includes(pc)) {
+                    whiteIndex++;
+                } else {
+                    const key = document.createElement('div');
+                    key.className = 'black-key';
+                    key.dataset.midi = midi;
+                    key.style.left = `${whiteIndex * whiteWidthPct}%`;
+                    key.innerHTML = `<span class="key-label">${NOTE_NAMES_EN[pc]}</span>`;
+                    key.addEventListener('pointerdown', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleKeyPress(midi);
+                    });
+                    container.appendChild(key);
+                }
+            }
+            applyLabelVisibility();
+        }
+
+        function handleKeyPress(midi) {
+            if (isInputLocked) return;
+            clearKeyFeedbackClasses();
+
+            // En modo Identificar Nota al oído, solo se selecciona 1 nota a la vez
+            if (session.active && session.mode === 'ear_note') {
+                selectedMidis.clear();
+                selectedMidis.add(midi);
+                playNote(midi, 0.7, 0.28);
+                renderSelectedKeys();
+                if (appState.autoCheck) {
+                    setTimeout(() => { if (!isInputLocked) checkAnswer(); }, 160);
+                }
+                return;
+            }
+
+            if (selectedMidis.has(midi)) {
+                selectedMidis.delete(midi);
+            } else {
+                selectedMidis.add(midi);
+                playNote(midi, 0.7, 0.28);
+            }
+            renderSelectedKeys();
+
+            if (appState.autoCheck && session.active && session.currentItem && session.currentItem.pitchClasses) {
+                const targetCount = session.currentItem.pitchClasses.length;
+                if (selectedMidis.size === targetCount) {
+                    setTimeout(() => {
+                        if (!isInputLocked && selectedMidis.size === targetCount) checkAnswer();
+                    }, 180);
+                }
+            }
+        }
+
+        function renderSelectedKeys() {
+            document.querySelectorAll('#piano-container [data-midi]').forEach(el => {
+                const midi = parseInt(el.dataset.midi, 10);
+                el.classList.toggle('selected', selectedMidis.has(midi));
+            });
+        }
+
+        function clearKeyFeedbackClasses() {
+            document.querySelectorAll('#piano-container [data-midi]').forEach(el => {
+                el.classList.remove('correct', 'wrong', 'hint');
+            });
+        }
+
+        function clearSelection() {
+            if (isInputLocked) return;
+            selectedMidis.clear();
+            clearKeyFeedbackClasses();
+            renderSelectedKeys();
+            setFeedback('Selecciona las notas en el teclado', 'text-zinc-400');
+        }
+
+        function toggleKeyLabels() {
+            appState.showLabels = document.getElementById('toggle-labels').checked;
+            applyLabelVisibility();
+            saveState();
+        }
+
+        function applyLabelVisibility() {
+            document.getElementById('piano-container').classList.toggle('hide-labels', !appState.showLabels);
+        }
+
+        function saveSettings() {
+            appState.autoCheck = document.getElementById('toggle-autocheck').checked;
+            saveState();
+        }
+
+        /* =========================================================================
+           5. MODAL DE MICRO-TEORÍA INTERACTIVA (DIAPOSITIVAS + MINI-PIANO)
+           ========================================================================= */
+        let theoryCtx = {
+            moduleKey: 'level1',
+            slideIndex: 0,
+            onStartCallback: null,
+            animTimers: []
+        };
+
+        function openTheoryModal(moduleKey, onStartCallback = null, startBtnText = '¡A practicar!') {
+            const mod = THEORY_MODULES[moduleKey] || THEORY_MODULES.level1;
+            theoryCtx = {
+                moduleKey,
+                slideIndex: 0,
+                onStartCallback,
+                animTimers: []
+            };
+
+            document.getElementById('theory-badge').textContent = mod.badge;
+            // Elegir un tip rotativo distinto cada vez
+            const randomTip = mod.tips[Math.floor(Math.random() * mod.tips.length)];
+            document.getElementById('theory-rotating-tip').textContent = randomTip;
+
+            const startBtn = document.getElementById('btn-theory-start');
+            if (onStartCallback) {
+                startBtn.classList.remove('hidden');
+                startBtn.textContent = startBtnText;
+                startBtn.onclick = () => {
+                    closeTheoryModal();
+                    onStartCallback();
+                };
+            } else {
+                startBtn.classList.add('hidden');
+            }
+
+            renderTheorySlide();
+            document.getElementById('theory-modal').classList.remove('hidden');
+        }
+
+        function closeTheoryModal() {
+            theoryCtx.animTimers.forEach(t => clearTimeout(t));
+            document.getElementById('theory-modal').classList.add('hidden');
+        }
+
+        function changeTheorySlide(delta) {
+            const mod = THEORY_MODULES[theoryCtx.moduleKey];
+            const next = theoryCtx.slideIndex + delta;
+            if (next >= 0 && next < mod.slides.length) {
+                theoryCtx.slideIndex = next;
+                renderTheorySlide();
+            }
+        }
+
+        function renderTheorySlide() {
+            theoryCtx.animTimers.forEach(t => clearTimeout(t));
+            const mod = THEORY_MODULES[theoryCtx.moduleKey];
+            const slide = mod.slides[theoryCtx.slideIndex];
+
+            document.getElementById('theory-slide-indicator').textContent = `${theoryCtx.slideIndex + 1} / ${mod.slides.length}`;
+            document.getElementById('theory-title').textContent = slide.title;
+            document.getElementById('theory-desc').textContent = slide.desc;
+            document.getElementById('theory-semitones').textContent = slide.semitones;
+
+            document.getElementById('btn-prev-slide').disabled = theoryCtx.slideIndex === 0;
+            document.getElementById('btn-next-slide').disabled = theoryCtx.slideIndex === mod.slides.length - 1;
+
+            buildMiniPiano(slide.notes);
+        }
+
+        function buildMiniPiano(highlightedNotes) {
+            const container = document.getElementById('mini-piano-container');
+            container.innerHTML = '';
+
+            const roleMap = {};
+            highlightedNotes.forEach(n => { roleMap[n.midi] = n.role; });
+
+            for (let midi = 48; midi <= 71; midi++) {
+                const pc = midi % 12;
+                if (WHITE_PCS.includes(pc)) {
+                    const key = document.createElement('div');
+                    key.className = 'mini-white';
+                    key.dataset.midi = midi;
+                    if (roleMap[midi]) {
+                        key.classList.add(`role-${roleMap[midi]}`);
+                        key.innerHTML = `<span class="mini-dot"></span>`;
+                    }
+                    container.appendChild(key);
+                }
+            }
+
+            const whiteWidthPct = 100 / 14;
+            let whiteIndex = 0;
+            for (let midi = 48; midi <= 71; midi++) {
+                const pc = midi % 12;
+                if (WHITE_PCS.includes(pc)) {
+                    whiteIndex++;
+                } else {
+                    const key = document.createElement('div');
+                    key.className = 'mini-black';
+                    key.dataset.midi = midi;
+                    key.style.left = `${whiteIndex * whiteWidthPct}%`;
+                    if (roleMap[midi]) {
+                        key.classList.add(`role-${roleMap[midi]}`);
+                    }
+                    container.appendChild(key);
+                }
+            }
+        }
+
+        function animateMiniPiano() {
+            theoryCtx.animTimers.forEach(t => clearTimeout(t));
+            theoryCtx.animTimers = [];
+
+            const mod = THEORY_MODULES[theoryCtx.moduleKey];
+            const slide = mod.slides[theoryCtx.slideIndex];
+            const notes = slide.notes;
+
+            // 1. Arpegio iluminando una por una
+            notes.forEach((n, idx) => {
+                const t = setTimeout(() => {
+                    playNote(n.midi, 0.7, 0.25);
+                    const el = document.querySelector(`#mini-piano-container [data-midi="${n.midi}"]`);
+                    if (el) {
+                        el.classList.add('role-pulse');
+                        setTimeout(() => el.classList.remove('role-pulse'), 260);
+                    }
+                }, idx * 280);
+                theoryCtx.animTimers.push(t);
+            });
+
+            // 2. Acorde completo en bloque
+            const blockDelay = notes.length * 280 + 250;
+            const tBlock = setTimeout(() => {
+                playChord(notes.map(n => n.midi), 0.02, 1.2);
+                notes.forEach(n => {
+                    const el = document.querySelector(`#mini-piano-container [data-midi="${n.midi}"]`);
+                    if (el) {
+                        el.classList.add('role-pulse');
+                        setTimeout(() => el.classList.remove('role-pulse'), 450);
+                    }
+                });
+            }, blockDelay);
+            theoryCtx.animTimers.push(tBlock);
+        }
+
+        function openTheoryBeforeMode(modeKey) {
+            if (modeKey === 'ear_note') {
+                openTheoryModal('ear_general', () => startEarNoteSession(), '¡Empezar Identificar Nota!');
+            } else if (modeKey === 'ear_chord') {
+                openTheoryModal('ear_general', () => startEarChordSession(), '¡Empezar Cualidad del Acorde!');
+            } else if (modeKey === 'ear_interval') {
+                openTheoryModal('ear_general', () => startEarIntervalSession(), '¡Empezar Intervalos!');
+            } else if (modeKey === 'timeattack') {
+                const key = `level${Math.min(appState.unlockedLevel, 4)}`;
+                openTheoryModal(key, () => startTimeAttack(), '¡Empezar Contrarreloj 60s!');
+            } else if (modeKey === 'review') {
+                const key = `level${Math.min(appState.unlockedLevel, 5)}`;
+                openTheoryModal(key, () => startReviewSession(), '¡Empezar Repaso SRS!');
+            }
+        }
+
+        /* =========================================================================
+           6. MOTOR DE SESIONES (CAMINO, JEFE, OÍDO, CONTRARRELOJ, REPASO)
+           ========================================================================= */
+        let session = {
+            active: false,
+            mode: 'level', // 'level' | 'boss' | 'timeattack' | 'review' | 'ear_note' | 'ear_chord' | 'ear_interval'
+            levelId: null,
+            queue: [],
+            currentIndex: 0,
+            currentItem: null,
+            correctCount: 0,
+            attemptsCount: 0,
+            xpEarned: 0,
+            timerInterval: null,
+            timeLeft: 60,
+            score: 0,
+            combo: 1,
+            bossLives: 2,
+            bossQTime: 12,
+            bossQTimer: null,
+            hintStep: 0
+        };
+
+        function generateLevelQueue(level, count) {
+            const queue = [];
+            if (level.mode === 'progressions') {
+                while (queue.length < count) {
+                    const prog = PROGRESSIONS[Math.floor(Math.random() * PROGRESSIONS.length)];
+                    prog.chords.forEach((c, idx) => {
+                        if (queue.length < count) {
+                            queue.push(buildChordObject(c.root, c.type, 0, {
+                                progressionName: prog.name,
+                                progressionChords: prog.chords.map(x => `${NOTE_NAMES_EN[x.root]}${CHORD_TYPES[x.type].suffix}`),
+                                progressionStep: idx
+                            }));
+                        }
+                    });
+                }
+            } else {
+                for (let i = 0; i < count; i++) {
+                    const root = level.roots[Math.floor(Math.random() * level.roots.length)];
+                    const type = level.types[Math.floor(Math.random() * level.types.length)];
+                    const inv = level.mode === 'inversions' ? (Math.random() < 0.5 ? 1 : 2) : 0;
+                    queue.push(buildChordObject(root, type, inv));
+                }
+            }
+            return queue;
+        }
+
+        function startLevelPractice(levelId) {
+            const level = LEVELS.find(l => l.id === levelId);
+            if (!level) return;
+            beginSession({ mode: 'level', levelId, queue: generateLevelQueue(level, 12) });
+        }
+
+        function startBossExam(levelId) {
+            const level = LEVELS.find(l => l.id === levelId);
+            if (!level) return;
+            beginSession({ mode: 'boss', levelId, queue: generateLevelQueue(level, 15) });
+        }
+
+        function startTimeAttack() {
+            const diff = document.getElementById('ta-difficulty').value;
+            let types = ['maj', 'min', 'dim'];
+            if (diff === 'sevenths' || diff === 'all') types = ['maj', 'min', 'dim', 'maj7', 'min7', 'dom7'];
+
+            const queue = [];
+            for (let i = 0; i < 45; i++) {
+                const root = ALL_12_ROOTS[Math.floor(Math.random() * 12)];
+                const type = types[Math.floor(Math.random() * types.length)];
+                const inv = (diff === 'all' && Math.random() < 0.25 && ['maj', 'min'].includes(type)) ? (Math.random() < 0.5 ? 1 : 2) : 0;
+                queue.push(buildChordObject(root, type, inv));
+            }
+            beginSession({ mode: 'timeattack', queue });
+        }
+
+        function startReviewSession() {
+            const stats = Object.values(appState.chordStats);
+            const queue = [];
+            if (stats.length > 0) {
+                const sorted = [...stats].sort((a, b) => b.weight - a.weight);
+                const pool = sorted.slice(0, Math.min(10, sorted.length));
+                for (let i = 0; i < 10; i++) {
+                    const item = pool[i % pool.length];
+                    queue.push(buildChordObject(item.rootPc, item.typeKey, item.inversion || 0));
+                }
+                queue.sort(() => Math.random() - 0.5);
+            } else {
+                for (let i = 0; i < 10; i++) {
+                    queue.push(buildChordObject(ALL_12_ROOTS[i % 12], i % 2 === 0 ? 'maj' : 'min'));
+                }
+            }
+            beginSession({ mode: 'review', queue });
+        }
+
+        /* --- MODOS DE OÍDO --- */
+        function startEarNoteSession() {
+            const queue = [];
+            for (let i = 0; i < 10; i++) {
+                const midi = 48 + Math.floor(Math.random() * 24); // C3 a B4
+                const pc = midi % 12;
+                queue.push({
+                    earType: 'note',
+                    midi,
+                    pc,
+                    symbol: `${NOTE_NAMES_ES[pc]} (${NOTE_NAMES_EN[pc]})`
+                });
+            }
+            beginSession({ mode: 'ear_note', queue });
+        }
+
+        function startEarChordSession() {
+            const diff = document.getElementById('ear-chord-diff').value;
+            const types = diff === 'basic' ? ['maj', 'min', 'dim', 'aug'] : ['maj', 'min', 'dim', 'aug', 'maj7', 'min7', 'dom7'];
+            const queue = [];
+            for (let i = 0; i < 10; i++) {
+                const root = ALL_12_ROOTS[Math.floor(Math.random() * 12)];
+                const typeKey = types[Math.floor(Math.random() * types.length)];
+                const chord = buildChordObject(root, typeKey, 0);
+                queue.push({
+                    earType: 'chord',
+                    chord,
+                    correctKey: typeKey,
+                    options: types
+                });
+            }
+            beginSession({ mode: 'ear_chord', queue });
+        }
+
+        function startEarIntervalSession() {
+            const queue = [];
+            for (let i = 0; i < 10; i++) {
+                const baseMidi = 48 + Math.floor(Math.random() * 12); // C3 a B3
+                const interval = INTERVALS_DEF[Math.floor(Math.random() * INTERVALS_DEF.length)];
+                queue.push({
+                    earType: 'interval',
+                    baseMidi,
+                    targetMidi: baseMidi + interval.semitones,
+                    interval
+                });
+            }
+            beginSession({ mode: 'ear_interval', queue });
+        }
+
+        function beginSession({ mode, levelId = null, queue }) {
+            clearInterval(session.timerInterval);
+            clearInterval(session.bossQTimer);
+
+            session = {
+                active: true,
+                mode,
+                levelId,
+                queue,
+                currentIndex: 0,
+                currentItem: queue[0],
+                correctCount: 0,
+                attemptsCount: 0,
+                xpEarned: 0,
+                timerInterval: null,
+                timeLeft: 60,
+                score: 0,
+                combo: 1,
+                bossLives: 2,
+                bossQTime: 12,
+                bossQTimer: null,
+                hintStep: 0
+            };
+
+            document.querySelectorAll('#main-content > section').forEach(s => s.classList.add('hidden'));
+            document.getElementById('view-practice').classList.remove('hidden');
+            document.getElementById('bottom-nav').classList.add('hidden');
+
+            // Configurar UI según modo
+            const isTimeAttack = mode === 'timeattack';
+            const isBoss = mode === 'boss';
+            const isEarMC = mode === 'ear_chord' || mode === 'ear_interval';
+            const isEar = mode.startsWith('ear_');
+
+            document.getElementById('practice-progress-bar-wrap').classList.toggle('hidden', isTimeAttack);
+            document.getElementById('practice-counter').classList.toggle('hidden', isTimeAttack);
+            document.getElementById('practice-timer-wrap').classList.toggle('hidden', !isTimeAttack);
+            document.getElementById('boss-hud').classList.toggle('hidden', !isBoss);
+            document.getElementById('ear-audio-controls').classList.toggle('hidden', !isEar);
+            document.getElementById('ear-options-area').classList.toggle('hidden', !isEarMC);
+            document.getElementById('piano-interaction-area').classList.toggle('hidden', isEarMC);
+
+            // En Jefe o Oído-Nota, ocultar botón de pista / oír acorde objetivo
+            document.getElementById('btn-hint').classList.toggle('hidden', isBoss || mode === 'ear_note');
+            document.getElementById('btn-hear-target').classList.toggle('hidden', isBoss || mode === 'ear_note');
+
+            if (isTimeAttack) {
+                document.getElementById('ta-timer').textContent = '60';
+                document.getElementById('ta-score').textContent = '0';
+                document.getElementById('ta-combo').textContent = '1';
+                session.timerInterval = setInterval(() => {
+                    session.timeLeft -= 1;
+                    document.getElementById('ta-timer').textContent = Math.max(0, session.timeLeft);
+                    if (session.timeLeft <= 0) {
+                        clearInterval(session.timerInterval);
+                        finishSession();
+                    }
+                }, 1000);
+            }
+
+            loadCurrentChallenge();
+        }
+
+        function loadCurrentChallenge() {
+            clearInterval(session.bossQTimer);
+            isInputLocked = false;
+            session.hintStep = 0;
+            selectedMidis.clear();
+            clearKeyFeedbackClasses();
+            renderSelectedKeys();
+
+            const item = session.queue[session.currentIndex];
+            session.currentItem = item;
+
+            const progWrap = document.getElementById('progression-pills');
+            progWrap.classList.add('hidden');
+
+            if (session.mode !== 'timeattack') {
+                const pct = (session.currentIndex / session.queue.length) * 100;
+                document.getElementById('practice-progress-bar').style.width = `${pct}%`;
+                document.getElementById('practice-counter').textContent = `${session.currentIndex + 1}/${session.queue.length}`;
+            }
+
+            if (session.mode === 'boss') {
+                document.getElementById('boss-lives').textContent = '❤️'.repeat(session.bossLives) + '🖤'.repeat(2 - session.bossLives);
+                session.bossQTime = 12;
+                document.getElementById('boss-q-timer').textContent = '12s';
+                session.bossQTimer = setInterval(() => {
+                    session.bossQTime -= 1;
+                    document.getElementById('boss-q-timer').textContent = `${session.bossQTime}s`;
+                    if (session.bossQTime <= 0) {
+                        clearInterval(session.bossQTimer);
+                        handleBossMistake('¡Se acabó el tiempo!');
+                    }
+                }, 1000);
+            }
+
+            // Renderizar contenido según modo
+            if (session.mode === 'ear_note') {
+                document.getElementById('challenge-subtitle').textContent = 'Oído • Identificar Nota';
+                document.getElementById('challenge-symbol').textContent = '🎵 ?';
+                document.getElementById('challenge-spanish').textContent = 'Escucha y toca la nota en el piano';
+                document.getElementById('btn-ear-repeat').textContent = '🔊 Repetir nota';
+                document.getElementById('btn-ear-secondary').textContent = '🎹 Referencia Do4';
+                setFeedback('Pulsa la tecla correspondiente', 'text-zinc-400');
+                setTimeout(() => playCurrentEarPrompt('block'), 250);
+            } else if (session.mode === 'ear_chord') {
+                document.getElementById('challenge-subtitle').textContent = 'Oído • Cualidad del Acorde';
+                document.getElementById('challenge-symbol').textContent = '🎧 ?';
+                document.getElementById('challenge-spanish').textContent = '¿Qué tipo de acorde suena?';
+                document.getElementById('btn-ear-repeat').textContent = '🔊 Repetir bloque';
+                document.getElementById('btn-ear-secondary').textContent = '🎵 Escuchar arpegio';
+                setFeedback('Elige la cualidad correcta', 'text-zinc-400');
+                renderEarOptions(item.options.map(k => ({ key: k, label: CHORD_TYPES[k].es })));
+                setTimeout(() => playCurrentEarPrompt('block'), 250);
+            } else if (session.mode === 'ear_interval') {
+                document.getElementById('challenge-subtitle').textContent = 'Oído • Intervalos';
+                document.getElementById('challenge-symbol').textContent = '📏 ?';
+                document.getElementById('challenge-spanish').textContent = '¿Qué distancia hay entre ambas notas?';
+                document.getElementById('btn-ear-repeat').textContent = '🔊 Repetir intervalo';
+                document.getElementById('btn-ear-secondary').textContent = '🎹 Solo melódico';
+                setFeedback('Identifica el intervalo', 'text-zinc-400');
+                renderEarOptions(INTERVALS_DEF.map(iv => ({ key: String(iv.semitones), label: iv.name })));
+                setTimeout(() => playCurrentEarPrompt('block'), 250);
+            } else {
+                // Modos de Piano (Camino, Jefe, Contrarreloj, Repaso)
+                document.getElementById('challenge-symbol').textContent = item.symbol;
+                document.getElementById('challenge-spanish').textContent = item.spanish;
+
+                if (item.progressionName) {
+                    document.getElementById('challenge-subtitle').textContent = item.progressionName;
+                    progWrap.classList.remove('hidden');
+                    progWrap.innerHTML = item.progressionChords.map((c, idx) => {
+                        const cls = idx === item.progressionStep
+                            ? 'bg-violet-500 text-white border-violet-400 scale-105'
+                            : idx < item.progressionStep
+                                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                                : 'bg-zinc-950 text-zinc-500 border-zinc-800';
+                        return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${cls}">${c}</span>`;
+                    }).join('');
+                } else {
+                    document.getElementById('challenge-subtitle').textContent =
+                        session.mode === 'boss' ? '⚔️ Examen de Nivel (Sin pistas)' :
+                        item.inversion > 0 ? `Inversión Estricta (${item.inversion}ª)` : 'Construye el acorde';
+                }
+                setFeedback('Selecciona las notas en el teclado', 'text-zinc-400');
+            }
+        }
+
+        function playCurrentEarPrompt(type) {
+            const item = session.currentItem;
+            if (!item) return;
+            if (session.mode === 'ear_note') {
+                if (type === 'secondary') {
+                    playNote(60, 0.9, 0.25); // Referencia Do4 (C4)
+                } else {
+                    playNote(item.midi, 1.0, 0.28);
+                }
+            } else if (session.mode === 'ear_chord') {
+                if (type === 'secondary') {
+                    playChord(item.chord.exampleMidi, 0.22, 1.2); // Arpegio
+                } else {
+                    playChord(item.chord.exampleMidi, 0.02, 1.3); // Bloque
+                }
+            } else if (session.mode === 'ear_interval') {
+                playNote(item.baseMidi, 0.65, 0.25, 0);
+                playNote(item.targetMidi, 0.85, 0.25, 0.45);
+                if (type === 'block') {
+                    playNote(item.baseMidi, 1.0, 0.2, 1.05);
+                    playNote(item.targetMidi, 1.0, 0.2, 1.05);
+                }
+            }
+        }
+
+        function renderEarOptions(options) {
+            const container = document.getElementById('ear-options-area');
+            container.innerHTML = options.map(opt => `
+                <button onclick="checkEarOption('${opt.key}', this)" class="py-3.5 px-3 rounded-2xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-bold text-zinc-100 transition active:scale-95">
+                    ${opt.label}
+                </button>
+            `).join('');
+        }
+
+        function checkEarOption(selectedKey, btnEl) {
+            if (isInputLocked) return;
+            const item = session.currentItem;
+            const correctKey = session.mode === 'ear_chord' ? item.correctKey : String(item.interval.semitones);
+            session.attemptsCount += 1;
+
+            if (selectedKey === correctKey) {
+                isInputLocked = true;
+                session.correctCount += 1;
+                session.xpEarned += 15;
+                appState.totalAttempts += 1;
+                appState.totalCorrect += 1;
+                saveState();
+
+                btnEl.classList.add('!bg-emerald-600', '!border-emerald-400', '!text-white');
+                if (session.mode === 'ear_chord') {
+                    document.getElementById('challenge-symbol').textContent = item.chord.symbol;
+                    setFeedback(`¡Correcto! Era ${item.chord.spanish}`, 'text-emerald-400 font-bold');
+                } else {
+                    document.getElementById('challenge-symbol').textContent = item.interval.name;
+                    setFeedback(`¡Exacto! ${item.interval.example}`, 'text-emerald-400 font-bold');
+                }
+                setTimeout(advanceSession, 950);
+            } else {
+                appState.totalAttempts += 1;
+                saveState();
+                playErrorSound();
+                btnEl.classList.add('!bg-red-600/80', '!border-red-400', '!text-white');
+                setFeedback('No es ese, vuelve a escuchar e inténtalo', 'text-red-400');
+            }
+        }
+
+        function checkAnswer() {
+            if (isInputLocked || !session.currentItem) return;
+            if (selectedMidis.size === 0) {
+                setFeedback('Pulsa al menos una tecla primero', 'text-amber-400');
+                return;
+            }
+
+            const item = session.currentItem;
+            const selectedArr = Array.from(selectedMidis).sort((a, b) => a - b);
+
+            // Caso especial: Identificar Nota al oído
+            if (session.mode === 'ear_note') {
+                session.attemptsCount += 1;
+                const pressedPc = selectedArr[0] % 12;
+                if (pressedPc === item.pc) {
+                    isInputLocked = true;
+                    session.correctCount += 1;
+                    session.xpEarned += 15;
+                    appState.totalAttempts += 1;
+                    appState.totalCorrect += 1;
+                    saveState();
+
+                    const el = document.querySelector(`#piano-container [data-midi="${selectedArr[0]}"]`);
+                    if (el) el.classList.add('correct');
+                    document.getElementById('challenge-symbol').textContent = item.symbol;
+                    setFeedback('¡Oído fino! Nota correcta 🎯', 'text-emerald-400 font-bold');
+                    setTimeout(advanceSession, 900);
+                } else {
+                    appState.totalAttempts += 1;
+                    saveState();
+                    playErrorSound();
+                    const el = document.querySelector(`#piano-container [data-midi="${selectedArr[0]}"]`);
+                    if (el) el.classList.add('wrong');
+                    setFeedback(`Tocaste ${NOTE_NAMES_ES[pressedPc]}. Escucha de nuevo.`, 'text-red-400');
+                }
+                return;
+            }
+
+            // Validación de Acordes
+            const selectedPcs = new Set(selectedArr.map(m => m % 12));
+            const targetPcs = new Set(item.pitchClasses);
+
+            let pcsMatch = selectedPcs.size === targetPcs.size;
+            if (pcsMatch) {
+                for (let pc of targetPcs) {
+                    if (!selectedPcs.has(pc)) pcsMatch = false;
+                }
+            }
+
+            let bassMatch = true;
+            if (item.requiredBassPc !== null) {
+                bassMatch = (selectedArr[0] % 12) === item.requiredBassPc;
+            }
+
+            session.attemptsCount += 1;
+            const isCorrect = pcsMatch && bassMatch;
+
+            if (isCorrect) {
+                clearInterval(session.bossQTimer);
+                isInputLocked = true;
+                session.correctCount += 1;
+                recordChordResult(item, true);
+
+                selectedArr.forEach(m => {
+                    const el = document.querySelector(`#piano-container [data-midi="${m}"]`);
+                    if (el) el.classList.add('correct');
+                });
+                playChord(selectedArr, 0.03, 1.1);
+
+                if (session.mode === 'timeattack') {
+                    const pts = 10 * session.combo;
+                    session.score += pts;
+                    session.combo = Math.min(5, session.combo + 1);
+                    session.xpEarned += 5;
+                    document.getElementById('ta-score').textContent = session.score;
+                    document.getElementById('ta-combo').textContent = session.combo;
+                    setFeedback(`¡Exacto! +${pts} pts`, 'text-emerald-400 font-bold');
+                } else {
+                    session.xpEarned += session.mode === 'boss' ? 25 : 15;
+                    setFeedback('¡Perfecto! Acorde clavado 🎹', 'text-emerald-400 font-bold');
+                }
+
+                setTimeout(advanceSession, session.mode === 'timeattack' ? 500 : 900);
+            } else {
+                recordChordResult(item, false);
+                playErrorSound();
+
+                const card = document.getElementById('challenge-card');
+                card.classList.remove('animate-shake');
+                void card.offsetWidth;
+                card.classList.add('animate-shake');
+
+                selectedArr.forEach(m => {
+                    const el = document.querySelector(`#piano-container [data-midi="${m}"]`);
+                    if (el) el.classList.add(targetPcs.has(m % 12) ? 'correct' : 'wrong');
+                });
+
+                if (session.mode === 'boss') {
+                    clearInterval(session.bossQTimer);
+                    handleBossMistake('¡Acorde incorrecto!');
+                    return;
+                }
+
+                if (session.mode === 'timeattack') {
+                    session.combo = 1;
+                    session.timeLeft = Math.max(0, session.timeLeft - 2); // Penalización -2s
+                    document.getElementById('ta-combo').textContent = '1';
+                    document.getElementById('ta-timer').textContent = session.timeLeft;
+                    setFeedback('¡Fallo! -2 segundos ⏱️', 'text-red-400 font-bold');
+                    return;
+                }
+
+                // En práctica normal, volver a encolar el acorde fallado (máximo 1 vez por fallo)
+                if (session.mode === 'level' && !item._requeued) {
+                    item._requeued = true;
+                    session.queue.push({ ...item, _requeued: true });
+                }
+
+                if (pcsMatch && !bassMatch) {
+                    setFeedback(`El bajo debe ser ${NOTE_NAMES_ES[item.requiredBassPc]} (${NOTE_NAMES_EN[item.requiredBassPc]})`, 'text-amber-400');
+                } else {
+                    const missing = [...targetPcs].filter(pc => !selectedPcs.has(pc));
+                    const extra = [...selectedPcs].filter(pc => !targetPcs.has(pc));
+                    let msg = '';
+                    if (extra.length > 0) msg += `Sobra: ${extra.map(p => NOTE_NAMES_ES[p]).join(', ')}. `;
+                    if (missing.length > 0) msg += `Falta: ${missing.map(p => NOTE_NAMES_ES[p]).join(', ')}.`;
+                    setFeedback(msg || 'Revisa las notas', 'text-red-400');
+                }
+            }
+        }
+
+        function handleBossMistake(reason) {
+            isInputLocked = true;
+            session.bossLives -= 1;
+            document.getElementById('boss-lives').textContent = '❤️'.repeat(Math.max(0, session.bossLives)) + '🖤'.repeat(2 - Math.max(0, session.bossLives));
+            setFeedback(`${reason} Te quedan ${session.bossLives} vidas.`, 'text-red-400 font-bold');
+
+            if (session.bossLives <= 0) {
+                setTimeout(() => finishSession(true), 1000);
+            } else {
+                setTimeout(advanceSession, 1100);
+            }
+        }
+
+        function advanceSession() {
+            session.currentIndex += 1;
+            if (session.mode === 'timeattack') {
+                if (session.currentIndex >= session.queue.length) session.currentIndex = 0;
+                loadCurrentChallenge();
+            } else if (session.currentIndex >= session.queue.length) {
+                finishSession(false);
+            } else {
+                loadCurrentChallenge();
+            }
+        }
+
+        function showHint() {
+            if (isInputLocked || !session.currentItem || session.mode === 'boss') return;
+            const chord = session.currentItem;
+            session.hintStep += 1;
+            clearKeyFeedbackClasses();
+
+            if (session.hintStep === 1) {
+                const targetPc = chord.requiredBassPc !== null ? chord.requiredBassPc : chord.rootPc;
+                const hintMidi = 48 + targetPc;
+                const el = document.querySelector(`#piano-container [data-midi="${hintMidi}"]`);
+                if (el) el.classList.add('hint');
+                playNote(hintMidi, 0.7, 0.25);
+                setFeedback(`Pista: ${chord.formula}`, 'text-amber-400');
+            } else {
+                chord.exampleMidi.forEach(m => {
+                    const el = document.querySelector(`#piano-container [data-midi="${m}"]`);
+                    if (el) el.classList.add('hint');
+                });
+                playChord(chord.exampleMidi, 0.04, 1.0);
+                setFeedback(`Notas: ${chord.pitchClasses.map(p => NOTE_NAMES_ES[p]).join(' - ')}`, 'text-amber-300');
+            }
+        }
+
+        function playTargetChord() {
+            if (!session.currentItem || !session.currentItem.exampleMidi) return;
+            playChord(session.currentItem.exampleMidi, 0.04, 1.2);
+        }
+
+        function setFeedback(text, colorClass) {
+            const el = document.getElementById('feedback-text');
+            el.textContent = text;
+            el.className = `text-xs font-medium ${colorClass}`;
+        }
+
+        function finishSession(bossFailed = false) {
+            clearInterval(session.timerInterval);
+            clearInterval(session.bossQTimer);
+            session.active = false;
+
+            const acc = session.attemptsCount > 0 ? Math.round((session.correctCount / session.attemptsCount) * 100) : 0;
+            appState.xp += session.xpEarned;
+
+            let emoji = '🎉';
+            let title = '¡Sesión Completada!';
+            let subtitle = 'Buen trabajo entrenando tu oído y tus dedos.';
+
+            if (session.mode === 'level' && session.levelId) {
+                const lp = appState.levelProgress[session.levelId];
+                if (acc >= 85) {
+                    lp.sessionsPassed = Math.min(4, lp.sessionsPassed + 1);
+                    title = '¡Práctica Superada! (≥85%)';
+                    subtitle = lp.sessionsPassed >= 4
+                        ? '¡Ya tienes las 4 prácticas! Ahora puedes desafiar al Examen Jefe.'
+                        : `Llevas ${lp.sessionsPassed}/4 prácticas aprobadas en este nivel.`;
+                } else {
+                    emoji = '💪';
+                    title = 'Necesitas ≥85% de precisión';
+                    subtitle = `Sacaste ${acc}%. Esta sesión no cuenta para el progreso del nivel, ¡pero suma XP!`;
+                }
+            } else if (session.mode === 'boss' && session.levelId) {
+                if (bossFailed) {
+                    emoji = '💀';
+                    title = 'Examen Jefe Fallado';
+                    subtitle = 'Te quedaste sin vidas. Repasa los acordes débiles y vuelve a intentarlo.';
+                } else {
+                    emoji = '🏆';
+                    title = '¡EXAMEN JEFE SUPERADO!';
+                    const lp = appState.levelProgress[session.levelId];
+                    lp.bossPassed = true;
+                    if (session.levelId >= appState.unlockedLevel && session.levelId < LEVELS.length) {
+                        appState.unlockedLevel = session.levelId + 1;
+                        subtitle = `¡Has desbloqueado el Nivel ${appState.unlockedLevel} y su nueva teoría!`;
+                    } else {
+                        subtitle = '¡Has dominado por completo este nivel!';
+                    }
+                }
+            } else if (session.mode === 'timeattack') {
+                emoji = '⏱️';
+                title = `¡Tiempo! ${session.score} puntos`;
+                subtitle = `Acertaste ${session.correctCount} acordes en 60 segundos.`;
+                if (session.score > appState.bestTimeAttack) {
+                    appState.bestTimeAttack = session.score;
+                    subtitle += ' ¡Nuevo récord!';
+                }
+            }
+
+            saveState();
+
+            document.getElementById('summary-emoji').textContent = emoji;
+            document.getElementById('summary-title').textContent = title;
+            document.getElementById('summary-subtitle').textContent = subtitle;
+            document.getElementById('summary-xp').textContent = `+${session.xpEarned} XP`;
+            document.getElementById('summary-acc').textContent = `${acc}%`;
+            document.getElementById('summary-modal').classList.remove('hidden');
+        }
+
+        function exitPractice() {
+            clearInterval(session.timerInterval);
+            clearInterval(session.bossQTimer);
+            session.active = false;
+            document.getElementById('view-practice').classList.add('hidden');
+            document.getElementById('bottom-nav').classList.remove('hidden');
+            switchTab(currentTab);
+        }
+
+        function closeSummaryModal() {
+            document.getElementById('summary-modal').classList.add('hidden');
+            exitPractice();
+        }
+
+        /* =========================================================================
+           7. RENDERIZADO DE VISTAS Y NAVEGACIÓN
+           ========================================================================= */
+        let currentTab = 'path';
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('#main-content > section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`view-${tab}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const active = btn.dataset.tab === tab;
+                btn.classList.toggle('text-violet-400', active);
+                btn.classList.toggle('text-zinc-500', !active);
+            });
+
+            if (tab === 'path') renderPathView();
+            if (tab === 'theory') renderTheoryLibrary();
+            if (tab === 'challenges') renderChallengesView();
+            if (tab === 'mastery') renderMasteryView();
+        }
+
+        function updateHUD() {
+            document.getElementById('hud-streak').textContent = appState.streak;
+            document.getElementById('hud-xp').textContent = `${appState.xp} XP`;
+            document.getElementById('toggle-labels').checked = appState.showLabels;
+            document.getElementById('toggle-autocheck').checked = appState.autoCheck;
+        }
+
+        function renderPathView() {
+            const container = document.getElementById('levels-container');
+            document.getElementById('path-progress-badge').textContent = `Nivel ${appState.unlockedLevel} / ${LEVELS.length}`;
+
+            container.innerHTML = LEVELS.map(lvl => {
+                const isUnlocked = lvl.id <= appState.unlockedLevel;
+                const lp = appState.levelProgress[lvl.id] || { sessionsPassed: 0, bossPassed: false };
+                const canBoss = isUnlocked && lp.sessionsPassed >= 4;
+                const pct = Math.round((lp.sessionsPassed / 4) * 100);
+
+                const borderCls = lp.bossPassed
+                    ? 'border-emerald-500/40 bg-zinc-900/90'
+                    : isUnlocked
+                        ? 'border-violet-500/50 bg-zinc-900 shadow-lg shadow-violet-500/5'
+                        : 'border-zinc-800/70 bg-zinc-900/40 opacity-55';
+
+                return `
+                    <div class="rounded-2xl border p-4 space-y-3 transition ${borderCls}">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-2xl bg-zinc-950 border border-zinc-800 flex items-center justify-center text-2xl shrink-0">
+                                ${lvl.icon}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2 mb-0.5">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Nivel ${lvl.id}</span>
+                                    ${lp.bossPassed
+                                        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">Dominado ✓</span>`
+                                        : isUnlocked
+                                            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300">Prácticas: ${lp.sessionsPassed}/4</span>`
+                                            : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-500">🔒 Bloqueado</span>`}
+                                </div>
+                                <h3 class="text-sm font-bold text-white truncate">${lvl.title}</h3>
+                                <p class="text-xs text-zinc-400 truncate">${lvl.subtitle}</p>
+                            </div>
+                        </div>
+
+                        ${isUnlocked ? `
+                            <div class="space-y-2">
+                                <div class="w-full h-1.5 bg-zinc-950 rounded-full overflow-hidden">
+                                    <div class="h-full bg-gradient-to-r from-violet-500 to-emerald-400 transition-all" style="width: ${pct}%"></div>
+                                </div>
+                                <div class="flex gap-2">
+                                    <button onclick="openTheoryModal('${lvl.theoryKey}', () => startLevelPractice(${lvl.id}), '¡Practicar! (12 retos)')" class="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold transition active:scale-95">
+                                        Practicar (12)
+                                    </button>
+                                    <button onclick="${canBoss ? `openTheoryModal('${lvl.theoryKey}', () => startBossExam(${lvl.id}), '⚔️ Iniciar Examen Jefe')` : ''}"
+                                            class="flex-1 py-2.5 rounded-xl text-xs font-extrabold border transition ${canBoss ? 'bg-red-600/20 hover:bg-red-600/30 border-red-500/50 text-red-300 active:scale-95' : 'bg-zinc-950 border-zinc-800 text-zinc-600 cursor-not-allowed'}">
+                                        ${lp.bossPassed ? '🏆 Repetir Jefe' : canBoss ? '⚔️ Examen Jefe' : '🔒 Jefe (4/4)'}
+                                    </button>
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderTheoryLibrary() {
+            const container = document.getElementById('theory-library-list');
+            const keys = ['level1', 'level2', 'level3', 'level4', 'level5', 'ear_general'];
+
+            container.innerHTML = keys.map(k => {
+                const mod = THEORY_MODULES[k];
+                const isUnlocked = mod.unlockLevel <= appState.unlockedLevel;
+                return `
+                    <div onclick="${isUnlocked ? `openTheoryModal('${k}', null)` : ''}"
+                         class="rounded-2xl border p-4 flex items-center justify-between gap-3 transition ${isUnlocked ? 'bg-zinc-900 border-zinc-800 hover:border-violet-500/50 cursor-pointer active:scale-[0.99]' : 'bg-zinc-900/40 border-zinc-800/60 opacity-50 cursor-not-allowed'}">
+                        <div class="space-y-0.5">
+                            <span class="text-[10px] font-bold uppercase tracking-wider ${isUnlocked ? 'text-violet-400' : 'text-zinc-500'}">${mod.badge}</span>
+                            <h3 class="text-sm font-bold text-white">${mod.libraryTitle}</h3>
+                            <p class="text-xs text-zinc-400">${mod.libraryDesc}</p>
+                        </div>
+                        <span class="text-lg shrink-0">${isUnlocked ? '📖' : '🔒'}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderChallengesView() {
+            document.getElementById('ta-best-score').textContent = appState.bestTimeAttack;
+            const stats = Object.values(appState.chordStats);
+            const summaryEl = document.getElementById('review-summary-text');
+            const listEl = document.getElementById('review-priority-list');
+
+            if (stats.length === 0) {
+                summaryEl.textContent = 'Aún no tienes fallos registrados. Completa una práctica o inicia un repaso general.';
+                listEl.innerHTML = '';
+                return;
+            }
+
+            const weak = stats.filter(s => s.weight > 1.5).sort((a, b) => b.weight - a.weight);
+            summaryEl.textContent = weak.length > 0
+                ? `Tienes ${weak.length} acordes en zona de refuerzo. El sistema los priorizará hasta que superes el 80% de acierto.`
+                : '¡Buen control! No tienes acordes críticos, pero un repaso mantiene la memoria fresca.';
+
+            listEl.innerHTML = [...stats].sort((a, b) => b.weight - a.weight).slice(0, 5).map(s => {
+                const acc = Math.round((s.correct / Math.max(1, s.attempts)) * 100);
+                return `
+                    <div class="bg-zinc-950 border border-zinc-800/80 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+                        <span class="font-bold text-white">${s.symbol} <span class="text-zinc-500 font-normal">(${s.spanish})</span></span>
+                        <span class="font-bold ${acc < 70 ? 'text-red-400' : 'text-amber-400'}">${acc}%</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderMasteryView() {
+            const stats = Object.values(appState.chordStats);
+            const acc = appState.totalAttempts > 0 ? Math.round((appState.totalCorrect / appState.totalAttempts) * 100) : 0;
+            const mastered = stats.filter(s => s.correct >= 3 && (s.correct / s.attempts) >= 0.85);
+
+            document.getElementById('stat-total-correct').textContent = appState.totalCorrect;
+            document.getElementById('stat-accuracy').textContent = `${acc}%`;
+            document.getElementById('stat-mastered').textContent = mastered.length;
+
+            // Matriz 12 tonalidades x 5 tipos
+            const cols = ['maj', 'min', 'dim', 'maj7', 'dom7'];
+            const colLabels = ['Maj', 'm', 'dim', 'maj7', '7'];
+            const matrixEl = document.getElementById('mastery-matrix');
+
+            let html = `<div class="grid grid-cols-6 gap-1 text-center text-[10px] font-bold text-zinc-500 pb-1">
+                <div>Nota</div>${colLabels.map(l => `<div>${l}</div>`).join('')}
+            </div>`;
+
+            ALL_12_ROOTS.forEach(rootPc => {
+                html += `<div class="grid grid-cols-6 gap-1 items-center text-center">
+                    <div class="text-xs font-extrabold text-zinc-300">${NOTE_NAMES_EN[rootPc]}</div>`;
+                cols.forEach(typeKey => {
+                    const id = `${NOTE_NAMES_EN[rootPc]}${CHORD_TYPES[typeKey].suffix}`;
+                    const s = appState.chordStats[id];
+                    let cls = 'bg-zinc-800/70 text-zinc-600';
+                    let text = '·';
+                    if (s && s.attempts > 0) {
+                        const r = Math.round((s.correct / s.attempts) * 100);
+                        text = `${r}%`;
+                        if (s.correct >= 3 && r >= 85) cls = 'bg-emerald-500/85 text-zinc-950 font-extrabold';
+                        else if (r < 65) cls = 'bg-red-500/80 text-white font-bold';
+                        else cls = 'bg-amber-400/80 text-zinc-950 font-bold';
+                    }
+                    html += `<div class="py-1.5 rounded-lg text-[10px] ${cls}">${text}</div>`;
+                });
+                html += `</div>`;
+            });
+            matrixEl.innerHTML = html;
+        }
+
+        function openResetModal() { document.getElementById('reset-modal').classList.remove('hidden'); }
+        function closeResetModal() { document.getElementById('reset-modal').classList.add('hidden'); }
+        function confirmResetProgress() {
+            localStorage.removeItem(STORAGE_KEY);
+            location.reload();
+        }
+
+        /* =========================================================================
+           8. INICIALIZACIÓN
+           ========================================================================= */
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            buildPiano();
+            updateHUD();
+            switchTab('path');
+        });
+    </script>
+</body>
+</html>
